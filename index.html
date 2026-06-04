@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 Alışkanlık Günlüğüm v2</title>
+    <style>
+        :root {
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --primary: #7209b7;
+            --secondary: #ff9f1c;
+            --success: #2ec4b6;
+            --danger: #f72585;
+            --text: #2b2d42;
+            --muted: #8d99ae;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 { color: var(--primary); margin-bottom: 5px; }
+        h2 { color: var(--secondary); margin-top: 0; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        /* Başarı Çubuğu */
+        .progress-container {
+            background: #eef1f6;
+            border-radius: 10px;
+            height: 20px;
+            width: 100%;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--success), #4cc9f0);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .stats-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        /* Alışkanlık Ekleme Alanı */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #eef1f6;
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active { transform: scale(0.95); }
+        
+        .btn-add { background-color: var(--primary); color: white; }
+        .btn-finish { background-color: var(--success); color: white; width: 100%; font-size: 1.1rem; }
+
+        /* Liste Elemanları */
+        .habit-list { list-style: none; padding: 0; margin: 0; }
+        
+        .habit-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 5px solid var(--secondary);
+            transition: all 0.3s;
+        }
+
+        .habit-item.checked {
+            border-left-color: var(--success);
+            background: #f0fdfa;
+        }
+
+        .habit-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .habit-text { font-size: 1.05rem; }
+        .habit-item.checked .habit-text { text-decoration: line-through; color: var(--muted); }
+
+        .btn-delete {
+            background: none;
+            color: var(--danger);
+            padding: 5px 10px;
+            font-size: 0.9rem;
+        }
+
+        /* Geçmiş Alanı */
+        .history-section h3 { color: var(--primary); }
+        .history-tree { display: flex; flex-direction: column; gap: 15px; }
+        .year-block { border-left: 3px dashed var(--muted); padding-left: 15px; margin-bottom: 10px; }
+        .year-title { font-weight: bold; color: var(--text); font-size: 1.2rem; }
+        .month-block { margin-top: 10px; padding-left: 10px; }
+        .month-title { font-weight: bold; color: var(--secondary); }
+        
+        .day-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .day-badge {
+            background: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            border: 1px solid #eef1f6;
+            text-align: center;
+        }
+        
+        .badge-pct { color: var(--success); font-weight: bold; }
+
+        .empty-text { color: var(--muted); font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🌟 Alışkanlık Günlüğüm</h1>
+        <h3 id="current-date">Bugün: -- / -- / ----</h3>
+    </header>
+
+    <!-- Bugünün Listesi -->
+    <div class="card">
+        <h2>Bugünün Görevleri</h2>
+        
+        <div class="input-group">
+            <input type="text" id="habit-input" placeholder="Yeni bir alışkanlık yaz (Listede sabit kalır)...">
+            <button class="btn-add" onclick="addHabit()">Ekle</button>
+        </div>
+
+        <ul id="habit-list" class="habit-list"></ul>
+
+        <div class="progress-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="stats-text" class="stats-text">Bugün %0 tamamlandı</div>
+        
+        <button class="btn-finish" style="margin-top: 15px;" onclick="finishDay()">Günü Tamamla ve Geçmişe Kaydet</button>
+    </div>
+
+    <!-- Geçmiş Alanı (Yıl ve Ay Kırılımlı) -->
+    <div class="card history-section">
+        <h3>📂 Geçmiş Başarıların</h3>
+        <div id="history-tree" class="history-tree"></div>
+    </div>
+</div>
+
+<script>
+    // Tarayıcı hafızasından verileri çekiyoruz
+    let habits = JSON.parse(localStorage.getItem('habits')) || [];
+    let history = JSON.parse(localStorage.getItem('habitHistory')) || {};
+
+    // Günün tarihini ekrana yazdırıyoruz
+    const today = new Date();
+    document.getElementById('current-date').innerText = `Bugün: ${today.toLocaleDateString('tr-TR')}`;
+
+    // Sayfa açıldığında listeleri çiz
+    renderHabits();
+    renderHistory();
+
+    // 1. Alışkanlık Ekleme (Listede kalıcı olur, silene kadar gitmez)
+    function addHabit() {
+        const input = document.getElementById('habit-input');
+        const text = input.value.trim();
+        if (text === "") return;
+
+        habits.push({ id: Date.now(), text: text, done: false });
+        input.value = "";
+        
+        saveAndRefresh();
+    }
+
+    // 2. Alışkanlık Listeden Çıkarma (Tamamen siler)
+    function deleteHabit(id) {
+        habits = habits.filter(habit => habit.id !== id);
+        saveAndRefresh();
+    }
+
+    // 3. Alışkanlığı tamamlandı/tamamlanmadı yapma
+    function toggleHabit(id) {
+        habits = habits.map(habit => {
+            if (habit.id === id) habit.done = !habit.done;
+            return habit;
+        });
+        saveAndRefresh();
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('habits', JSON.stringify(habits));
+        renderHabits();
+    }
+
+    // 4. Bugünün listesini ekrana basma ve yüzde hesaplama
+    function renderHabits() {
+        const listEl = document.getElementById('habit-list');
+        listEl.innerHTML = "";
+
+        if (habits.length === 0) {
+            listEl.innerHTML = `<p class="empty-text">Henüz kalıcı bir alışkanlık eklemedin. Yukarıdan hemen ekle! ✨</p>`;
+            updateProgress(0);
+            return;
+        }
+
+        let doneCount = 0;
+        habits.forEach(habit => {
+            if (habit.done) doneCount++;
+
+            const li = document.createElement('li');
+            li.className = `habit-item ${habit.done ? 'checked' : ''}`;
+            li.innerHTML = `
+                <div class="habit-left">
+                    <input type="checkbox" ${habit.done ? 'checked' : ''} onchange="toggleHabit(${habit.id})">
+                    <span class="habit-text">${habit.text}</span>
+                </div>
+                <button class="btn-delete" onclick="deleteHabit(${habit.id})">Kaldır</button>
+            `;
+            listEl.appendChild(li);
+        });
+
+        const percentage = Math.round((doneCount / habits.length) * 100);
+        updateProgress(percentage);
+    }
+
+    function updateProgress(pct) {
+        document.getElementById('progress-bar').style.width = `${pct}%`;
+        document.getElementById('stats-text').innerText = `Bugün %${pct} tamamlandı`;
+    }
+
+    // 5. Günü Tamamla ve Güvenli Kaydet
+    function finishDay() {
+        if (habits.length === 0) {
+            alert("Takip edilecek hiçbir alışkanlığınız yok. Önce bir tane ekleyin!");
+            return;
+        }
+
+        const doneCount = habits.filter(h => h.done).length;
+        const percentage = Math.round((doneCount / habits.length) * 100);
+
+        const now = new Date();
+        const year = "Yıl_" + now.getFullYear(); // Güvenli string indeksleri oluşturuyoruz
+        const month = now.toLocaleString('tr-TR', { month: 'long' });
+        const day = "Gün_" + now.getDate();
+
+        // Güvenli obje derinlik kontrolü
+        if (!history[year]) history[year] = {};
+        if (!history[year][month]) history[year][month] = {};
+        
+        // O güne ait yüzdeyi kaydet
+        history[year][month][day] = percentage;
+
+        // localStorage'a kesin yazma işlemi
+        localStorage.setItem('habitHistory', JSON.stringify(history));
+        
+        // ÖNEMLİ: Alışkanlıklar silinmez, sadece ertesi gün için tikleri (done: false) sıfırlanır.
+        habits = habits.map(h => ({ ...h, done: false }));
+        saveAndRefresh();
+        renderHistory();
+        
+        alert(`Başarıyla kaydedildi! Bugünün başarı oranı: %${percentage}. Alışkanlıklarınız listede kaldı, tikler sıfırlandı.`);
+    }
+
+    // 6. Geçmiş Ağacını Çizdirme (Yıl > Ay > Gün)
+    function renderHistory() {
+        const historyTreeEl = document.getElementById('history-tree');
+        historyTreeEl.innerHTML = "";
+
+        const years = Object.keys(history).sort().reverse(); // En yeni yıl en üstte
+
+        if (years.length === 0) {
+            historyTreeEl.innerHTML = `<p class="empty-text">Henüz geçmiş kaydı yok. Günü tamamladığınızda burada birikecek!</p>`;
+            return;
+        }
+
+        years.forEach(yearKey => {
+            const displayYear = yearKey.replace("Yıl_", "");
+            const yearBlock = document.createElement('div');
+            yearBlock.className = 'year-block';
+            yearBlock.innerHTML = `<div class="year-title">📅 ${displayYear} Yılı</div>`;
+
+            const months = Object.keys(history[yearKey]);
+            months.forEach(month => {
+                const monthBlock = document.createElement('div');
+                monthBlock.className = 'month-block';
+                monthBlock.innerHTML = `<div class="month-title">🌙 ${month.toUpperCase()}</div>`;
+
+                const dayGrid = document.createElement('div');
+                dayGrid.className = 'day-grid';
+
+                // Günleri sırala
+                const dayKeys = Object.keys(history[yearKey][month]).sort();
+                dayKeys.forEach(dayKey => {
+                    const displayDay = dayKey.replace("Gün_", "");
+                    const pct = history[yearKey][month][dayKey];
+                    
+                    const dayBadge = document.createElement('div');
+                    dayBadge.className = 'day-badge';
+                    dayBadge.innerHTML = `<div>Gön: ${displayDay}</div><div class="badge-pct">%${pct}</div>`;
+                    dayGrid.appendChild(dayBadge);
+                });
+
+                monthBlock.appendChild(dayGrid);
+                yearBlock.appendChild(monthBlock);
+            });
+
+            historyTreeEl.appendChild(yearBlock);
+        });
+    }
+</script>
+
+</body>
+</html>
